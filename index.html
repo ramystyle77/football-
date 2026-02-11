@@ -1,0 +1,94 @@
+<!DOCTYPE html><html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>شبكة فوتبول الرياضية</title>
+<style>
+body{margin:0;font-family:Tahoma,Arial;background:linear-gradient(180deg,#0a0f2c,#020617);color:#fff}
+header{background:linear-gradient(90deg,#1e3a8a,#2563eb);padding:15px;text-align:center;font-size:22px;font-weight:bold}
+.container{padding:15px}
+.buttons{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:15px}
+button{background:#1f2937;border:none;color:#fff;padding:10px 14px;border-radius:10px;cursor:pointer}
+button.active{background:#2563eb}
+.card{background:#111827;margin-bottom:10px;padding:12px;border-radius:12px}
+.footer{text-align:center;margin-top:20px;color:#9ca3af;font-size:13px}
+select{background:#1f2937;color:#fff;border:none;padding:10px;border-radius:10px}
+</style>
+</head>
+<body>
+<header>⚽ شبكة فوتبول الرياضية</header>
+<div class="container"><div class="buttons">
+<button onclick="loadMatches('yesterday')">أمس</button>
+<button class="active" onclick="loadMatches('today')">اليوم</button>
+<button onclick="loadMatches('tomorrow')">غدًا</button><select id="leagueSelect" onchange="loadMatches(currentDay)">
+<option value="Egyptian Premier League">الدوري المصري</option>
+<option value="CAF Confederation Cup">الكونفدرالية</option>
+<option value="Egypt Cup">كأس مصر</option>
+<option value="English Premier League">الدوري الإنجليزي</option>
+<option value="Spanish La Liga">الدوري الإسباني</option>
+</select>
+</div><div id="matches">جاري تحميل البيانات...</div><div class="footer">
+تصميم رامي عدوان — جميع الحقوق محفوظة © شبكة فوتبول الرياضية
+</div>
+</div><script>
+let currentDay = 'today';
+
+function getDate(offset){
+const d = new Date();
+d.setDate(d.getDate()+offset);
+return d.toISOString().split('T')[0];
+}
+
+function getDayDate(day){
+if(day==='today') return getDate(0);
+if(day==='yesterday') return getDate(-1);
+if(day==='tomorrow') return getDate(1);
+}
+
+async function loadMatches(day){
+currentDay = day;
+const date = getDayDate(day);
+const leagueName = document.getElementById('leagueSelect').value;
+
+const container = document.getElementById('matches');
+container.innerHTML = 'جاري تحميل المباريات...';
+
+try{
+// جلب كل مباريات اليوم من TheSportsDB
+const res = await fetch(`https://www.thesportsdb.com/api/v1/json/3/eventsday.php?d=${date}&s=Soccer`);
+const data = await res.json();
+
+if(!data.events){
+container.innerHTML = 'لا يوجد مباريات في هذا اليوم';
+return;
+}
+
+// تصفية حسب اسم الدوري
+const filtered = data.events.filter(e=>e.strLeague && e.strLeague.includes(leagueName));
+
+if(filtered.length===0){
+container.innerHTML = 'لا يوجد مباريات لهذه البطولة';
+return;
+}
+
+container.innerHTML='';
+
+filtered.forEach(match=>{
+const div=document.createElement('div');
+div.className='card';
+div.innerHTML=`
+<b>${match.strHomeTeam}</b> 🆚 <b>${match.strAwayTeam}</b><br>
+الوقت: ${match.strTime || 'غير محدد'}<br>
+الملعب: ${match.strVenue || 'غير معروف'}
+`;
+container.appendChild(div);
+});
+
+}catch(err){
+container.innerHTML='حدث خطأ بالاتصال بالإنترنت';
+}
+}
+
+loadMatches('today');
+</script></body>
+</html>
